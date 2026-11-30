@@ -1,0 +1,13 @@
+{
+  "name": "urbantech-body-card",
+  "version": "1.2.5",
+  "description": "Anatomical 3D Home Assistant card for the bodymiscale integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/card.js --bundle --minify --format=esm --define:__PERF__=false --outfile=dist/urbantech-body-card.js"
+  },
+  "dependencies": { "three": "^0.160.0" },
+  "devDependencies": { "esbuild": "^0.28.2", "meshoptimizer": "^1.3.0" },
+  "license": "MIT"
+}
