@@ -5,7 +5,9 @@ import {
 import { METRICS, bandsFor, statusOf } from './content.js';
 
 const VERSION = '1.0.0';
-const MODEL_URLS = { m: new URL('body-model.bin', import.meta.url).href, f: new URL('body-model-f.bin', import.meta.url).href };
+// the model files carry the card's own version in the URL so a new release is never served from the browser cache
+const MODEL_VER = '?m=1.2.7';
+const MODEL_URLS = { m: new URL('body-model.bin', import.meta.url).href + MODEL_VER, f: new URL('body-model-f.bin', import.meta.url).href + MODEL_VER };
 const FOV = 14;
 
 /* ---------- model loading ---------- */
