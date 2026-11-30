@@ -384,9 +384,16 @@ class UrbanTechBodyCard extends HTMLElement {
     }
   }
 
+  // skin swelling factor; the female reference body is wide at hips and belly, so her neutral shape is slimmer
+  _k(F) {
+    if (!(this._gl && this._gl.female)) return F >= 0 ? F : F * .45;
+    const t = F - .45;
+    return t >= 0 ? t * 1.35 : Math.max(t * .9, -.55);
+  }
+
   _applyShape() {
     const gl = this._gl; if (!gl) return;
-    const F = this._shape.F, k = F >= 0 ? F : F * .45, pos = gl.groups.skin.geometry.attributes.position, a = pos.array, p0 = gl.pos0, d = gl.d0;
+    const F = this._shape.F, k = this._k(F), pos = gl.groups.skin.geometry.attributes.position, a = pos.array, p0 = gl.pos0, d = gl.d0;
     for (let i = 0; i < a.length; i++) a[i] = p0[i] + d[i] * k;
     pos.needsUpdate = true;
     this._updateFat();
@@ -397,7 +404,7 @@ class UrbanTechBodyCard extends HTMLElement {
   _updateFat() {
     const gl = this._gl; if (!gl || !gl.sfat) return;
     const fat = this._fatPct == null ? 22 : this._fatPct, amt = clamp((fat - 6) / 34, .03, 1) * .68;
-    const n1 = Math.round(gl.NB * Math.pow(amt, .8)), n2 = Math.round(gl.NR * Math.pow(amt, 1.2)), F = this._shape.F, kk = F >= 0 ? F : F * .45;
+    const n1 = Math.round(gl.NB * Math.pow(amt, .8)), n2 = Math.round(gl.NR * Math.pow(amt, 1.2)), F = this._shape.F, kk = this._k(F);
     const p0 = gl.pos0, nr = gl.nrm0, d = gl.d0, c = gl.cr, o = gl.dummy; let m = 0;
     const put = (i, extra, r, flat) => {
       const v = gl.cand[i], j = i * 8, J = .004, depth = r * 1.15 + extra;

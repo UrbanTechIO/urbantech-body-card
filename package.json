@@ -1,6 +1,6 @@
 {
   "name": "urbantech-body-card",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Anatomical 3D Home Assistant card for the bodymiscale integration",
   "private": true,
   "type": "module",
