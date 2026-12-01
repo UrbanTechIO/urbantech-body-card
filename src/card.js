@@ -50,6 +50,8 @@ const VIEW = {
   muscle_mass: { rot: -25, y: .9, z: 1.05, op: { skin: .12, muscle: 1 }, focus: ['muscle'] },
   bone_mass: { rot: -20, y: .88, z: 1.05, op: { skin: .12, bone: 1 }, focus: ['bone'] },
 };
+/* which way is better while a value is inside its healthy range (+1 higher, -1 lower, 0 neither) */
+const GOOD_DIR = { body_fat: -1, visceral_fat: -1, metabolic_age: -1, water: 1, protein: 1, basal_metabolism: 1, muscle_mass: 1, bone_mass: 1 };
 const GROUPS = ['skin', 'bone', 'muscle', 'gut', 'heart', 'kidney', 'brain', 'lung', 'fat', 'sfat'];
 const MATS = {
   lung: { color: 0xb4c3cf, shininess: 10 }, bone: { color: 0xdcd5c4, shininess: 18 }, muscle: { color: 0xb98a86, shininess: 14 }, gut: { color: 0xcdb79a, shininess: 20 },
@@ -267,17 +269,23 @@ class UrbanTechBodyCard extends HTMLElement {
   _paintPrev(m, v, bands) {
     const el = this._cards[m.key].querySelector('.pv'), p = this._prev && this._prev[m.key];
     if (!el) return;
-    if (v.v == null || p == null) { el.textContent = ''; el.className = 'pv'; el.removeAttribute('title'); return; }
+    const clear = () => { el.textContent = ''; el.className = 'pv'; el.removeAttribute('title'); };
+    if (v.v == null || p == null) return clear();
     const d = v.v - p, eps = (m.key === 'basal_metabolism' || m.key === 'visceral_fat' || m.key === 'metabolic_age') ? .5 : .05;
-    const flat = Math.abs(d) < eps || fmtNum(m.key, p) === fmtNum(m.key, v.v);
-    // colour: closer to the healthy range = good, further = warn or bad, both inside it = neutral
+    // no change: no arrow and no previous value
+    if (Math.abs(d) < eps || fmtNum(m.key, p) === fmtNum(m.key, v.v)) return clear();
+    // green = better, yellow = worse (red when the condition itself is bad)
     const ok = bands.segs.map((sg, i) => ({ a: i ? bands.segs[i - 1].to : -Infinity, b: sg.to, t: sg.tone })).filter(x => x.t === 'ok');
     const dist = x => ok.length ? Math.min(...ok.map(r => x < r.a ? r.a - x : x > r.b ? x - r.b : 0)) : 0;
-    let cls = 'flat';
-    if (!flat) { const dc = dist(v.v), dp = dist(p); cls = dc < dp ? 'good' : dc > dp ? (statusOf(bands, v.v).tone === 'bad' ? 'bad' : 'warn') : ''; }
-    el.className = 'pv ' + (cls === 'flat' ? '' : cls);
-    el.textContent = (flat ? '→ ' : d > 0 ? '▲ ' : '▼ ') + fmtNum(m.key, p);
-    el.title = 'Previous value ' + fmtNum(m.key, p) + (m.unit ? ' ' + m.unit : '') + (flat ? ', no change' : ', now ' + (d > 0 ? 'up ' : 'down ') + fmtNum(m.key, Math.abs(d)));
+    const dc = dist(v.v), dp = dist(p), gd = GOOD_DIR[m.key] || 0;
+    let better;
+    if (dc !== dp) better = dc < dp;                         // closer to the healthy range
+    else if (gd) better = d * gd > 0;                        // inside it: the generally good direction
+    else { const r = ok.find(x => isFinite(x.a) && isFinite(x.b)); const mid = r ? (r.a + r.b) / 2 : v.v; better = Math.abs(v.v - mid) < Math.abs(p - mid); }  // weight, BMI: toward the middle
+    const tone = statusOf(bands, v.v).tone;
+    el.className = 'pv ' + (better ? 'good' : tone === 'bad' ? 'bad' : 'warn');
+    el.textContent = (d > 0 ? '▲ ' : '▼ ') + fmtNum(m.key, p);
+    el.title = 'Previous value ' + fmtNum(m.key, p) + (m.unit ? ' ' + m.unit : '') + ', now ' + (d > 0 ? 'up ' : 'down ') + fmtNum(m.key, Math.abs(d));
   }
 
   _queuePrev(vals) {

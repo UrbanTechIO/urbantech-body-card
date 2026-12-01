@@ -20,7 +20,7 @@ the other tiles.
 - The body reflects your numbers: fullness follows BMI and body fat, subcutaneous fat gathers at the belly and hips,
   visceral fat sits inside the abdomen, and BMI and weight colour the body as a gradient from healthy to unhealthy.
 - Male and female bodies, chosen from the profile gender.
-- Each tile shows an arrow and the previous value in its top-right corner (▲ up, ▼ down, → unchanged), read from the sensor's history in Home Assistant. Green means the change moves toward the healthy range, amber or red away from it, grey means no clear direction. It shows the last value that was different, because Home Assistant only records changes.
+- A tile whose value changed shows an arrow and the previous value in its top-right corner (▲ up, ▼ down), read from the sensor's history in Home Assistant. Green means better, yellow means worse, and red means worse while the condition itself is bad. Unchanged values show nothing. It shows the last value that was different, because Home Assistant only records changes.
 - Tiles stay fixed in place; only the body moves and zooms.
 - Summary strip under the body: one bar segment per metric and chips for the values to watch.
 - Supports Home Assistant grid sizing and the visual editor (no YAML needed).
