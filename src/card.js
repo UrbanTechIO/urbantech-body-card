@@ -84,7 +84,10 @@ canvas:active{cursor:grabbing}
 .card{position:relative;text-align:left;font:inherit;color:var(--primary-text-color);background:transparent;border:1px solid var(--ub-line);border-left:3px solid var(--ub-mut);border-radius:10px;padding:8px 11px;cursor:pointer;display:flex;flex-direction:column;gap:1px;transition:border-color .2s,background .2s}
 .card:hover,.card.on{border-color:var(--ub-acc);background:rgba(127,127,127,.08)}
 .card:focus-visible{outline:2px solid var(--ub-acc);outline-offset:2px}
-.card .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ub-mut)}
+.card .tp{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.card .l{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--ub-mut);min-width:0}
+.card .pv{flex:none;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ub-mut)}.card .pv:empty{display:none}
+.card .pv.good{color:var(--ub-ok)}.card .pv.warn{color:var(--ub-warn)}.card .pv.bad{color:var(--ub-bad)}
 .card .v{display:flex;align-items:baseline;gap:5px;font-size:21px;font-variant-numeric:tabular-nums}.card .v i{font-style:normal;font-size:11px;color:var(--ub-mut)}
 .card .s{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ub-mut)}.card .s u{width:7px;height:7px;border-radius:50%;background:var(--ub-mut)}
 .card.ok{border-left-color:var(--ub-ok)}.card.warn{border-left-color:var(--ub-warn)}.card.bad{border-left-color:var(--ub-bad)}
@@ -114,7 +117,7 @@ td{padding:6px;border-bottom:1px solid var(--ub-line)}tr.row{cursor:pointer}tr.r
 .flags{display:flex;flex-wrap:wrap;gap:6px}.fl{font:inherit;font-size:12.5px;color:var(--primary-text-color);background:transparent;border:1px solid var(--ub-line);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.fl:hover{border-color:var(--ub-acc)}.fl u{width:7px;height:7px;border-radius:50%;background:var(--ub-mut)}.fl.warn u{background:var(--ub-warn)}.fl.bad u{background:var(--ub-bad)}.fl b{font-weight:500;font-variant-numeric:tabular-nums}.fl em{font-style:normal;color:var(--ub-mut)}.allok{font-size:13px;color:var(--ub-ok)}
 @container (max-width:640px){.fl{padding:3px 9px;font-size:12px;gap:5px}.fl em{display:none}.stx{font-size:12px}}
 ha-card{display:block;container-type:inline-size}
-@container (max-width:640px){.stage{grid-template-columns:84px minmax(0,1fr) 84px;gap:4px;min-height:380px}.card{padding:5px 6px;border-radius:8px;border-left-width:2px}.card .l{font-size:9px;letter-spacing:.02em}.card .v{font-size:15px;gap:2px}.card .v i{font-size:9px}.card .s{font-size:9px;gap:3px}.card .s u{width:6px;height:6px}.dg{grid-template-columns:1fr}.kpis{gap:10px}.kpis b{font-size:15px}}
+@container (max-width:640px){.card .tp{flex-direction:column-reverse;align-items:stretch;gap:1px}.card .pv{align-self:flex-end;font-size:11px;line-height:1}.stage{grid-template-columns:84px minmax(0,1fr) 84px;gap:4px;min-height:380px}.card{padding:5px 6px;border-radius:8px;border-left-width:2px}.card .l{font-size:9px;letter-spacing:.02em}.card .v{font-size:15px;gap:2px}.card .v i{font-size:9px}.card .s{font-size:9px;gap:3px}.card .s u{width:6px;height:6px}.dg{grid-template-columns:1fr}.kpis{gap:10px}.kpis b{font-size:15px}}
 @container (max-width:380px){.stage{grid-template-columns:72px minmax(0,1fr) 72px}.card .s em{display:none}}
 `;
 
@@ -176,7 +179,7 @@ class UrbanTechBodyCard extends HTMLElement {
     this._cards = {}; this._lines = {};
     METRICS.forEach(m => {
       const b = document.createElement('button'); b.className = 'card'; b.dataset.k = m.key;
-      b.innerHTML = `<span class="l">${m.label}</span><span class="v"><b>-</b><i>${m.unit}</i></span><span class="s"><u></u><em>No data</em></span>`;
+      b.innerHTML = `<span class="tp"><span class="l">${m.label}</span><span class="pv"></span></span><span class="v"><b>-</b><i>${m.unit}</i></span><span class="s"><u></u><em>No data</em></span>`;
       b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { this._hover = m.key; this._apply(); } });
       b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { this._hover = null; this._apply(); } });
       b.addEventListener('click', () => { this._pin = this._pin === m.key ? null : m.key; this._apply(); });
@@ -215,7 +218,7 @@ class UrbanTechBodyCard extends HTMLElement {
       else { const um = c.entity && h.states[c.entity]; if (um && um.attributes[key] !== undefined) raw = um.attributes[key]; }
     }
     const n = parseFloat(raw);
-    return { v: isFinite(n) ? n : null, raw, unit: st && st.attributes.unit_of_measurement };
+    return { v: isFinite(n) ? n : null, raw, unit: st && st.attributes.unit_of_measurement, ent: st && st.entity_id };
   }
 
   _update() {
@@ -238,7 +241,9 @@ class UrbanTechBodyCard extends HTMLElement {
       const s = v.v == null ? null : statusOf(bands, v.v);
       b.classList.remove('ok', 'warn', 'bad'); if (s) b.classList.add(s.tone);
       b.querySelector('.s em').textContent = s ? s.label : 'No data';
+      this._paintPrev(m, v, bands);
     });
+    this._queuePrev(vals);
     this._el.sc.textContent = score.v == null ? '-' : Math.round(score.v);
     this._el.ty.textContent = type.raw && type.raw !== 'unknown' && type.raw !== 'unavailable' ? String(type.raw).replace(/_/g, ' ').replace(/^./, s => s.toUpperCase()) : '-';
     // body shape from BMI and body fat
@@ -255,6 +260,52 @@ class UrbanTechBodyCard extends HTMLElement {
     else if (this._gl) { this._buildFat(); this._updateFat(); }
     this._theme(); this._tintTarget(); this._dirty = true; this._start();
     if (this._act) this._renderDetail(this._act); else this._renderDetail(null);
+  }
+
+
+  /* ---------- previous value (arrow in the tile corner) ---------- */
+  _paintPrev(m, v, bands) {
+    const el = this._cards[m.key].querySelector('.pv'), p = this._prev && this._prev[m.key];
+    if (!el) return;
+    if (v.v == null || p == null) { el.textContent = ''; el.className = 'pv'; el.removeAttribute('title'); return; }
+    const d = v.v - p, eps = (m.key === 'basal_metabolism' || m.key === 'visceral_fat' || m.key === 'metabolic_age') ? .5 : .05;
+    const flat = Math.abs(d) < eps || fmtNum(m.key, p) === fmtNum(m.key, v.v);
+    // colour: closer to the healthy range = good, further = warn or bad, both inside it = neutral
+    const ok = bands.segs.map((sg, i) => ({ a: i ? bands.segs[i - 1].to : -Infinity, b: sg.to, t: sg.tone })).filter(x => x.t === 'ok');
+    const dist = x => ok.length ? Math.min(...ok.map(r => x < r.a ? r.a - x : x > r.b ? x - r.b : 0)) : 0;
+    let cls = 'flat';
+    if (!flat) { const dc = dist(v.v), dp = dist(p); cls = dc < dp ? 'good' : dc > dp ? (statusOf(bands, v.v).tone === 'bad' ? 'bad' : 'warn') : ''; }
+    el.className = 'pv ' + (cls === 'flat' ? '' : cls);
+    el.textContent = (flat ? '→ ' : d > 0 ? '▲ ' : '▼ ') + fmtNum(m.key, p);
+    el.title = 'Previous value ' + fmtNum(m.key, p) + (m.unit ? ' ' + m.unit : '') + (flat ? ', no change' : ', now ' + (d > 0 ? 'up ' : 'down ') + fmtNum(m.key, Math.abs(d)));
+  }
+
+  _queuePrev(vals) {
+    const h = this._hass; if (!h || typeof h.callWS !== 'function') return;
+    const ents = {}; let sig = '';
+    METRICS.forEach(m => { const v = vals[m.key]; if (v && v.ent) { ents[m.key] = v.ent; sig += v.ent + '=' + v.raw + ';'; } });
+    if (!sig || sig === this._prevSig) return;
+    this._prevSig = sig; clearTimeout(this._prevT);
+    this._prevT = setTimeout(() => this._fetchPrev(ents, sig), 1200);
+  }
+
+  async _fetchPrev(ents, sig) {
+    const h = this._hass; if (!h || this._prevBusy) return; this._prevBusy = true;
+    try {
+      const end = new Date(), start = new Date(end.getTime() - 120 * 864e5);
+      const res = await h.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: Object.values(ents), include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+      const prev = {};
+      for (const k in ents) {
+        const rows = (res && res[ents[k]]) || [], seq = [];
+        for (const r of rows) { const n = parseFloat(r.s !== undefined ? r.s : r.state); if (isFinite(n) && (!seq.length || seq[seq.length - 1] !== n)) seq.push(n); }
+        const cur = this._vals && this._vals[k] && this._vals[k].v;
+        prev[k] = seq.length && seq[seq.length - 1] === cur ? (seq.length > 1 ? seq[seq.length - 2] : null) : (seq.length ? seq[seq.length - 1] : null);
+      }
+      this._prev = prev;
+      if (this._vals && this._ctx) METRICS.forEach(m => this._paintPrev(m, this._vals[m.key], bandsFor(m.key, this._ctx)));
+    } catch (e) { /* history is optional: tiles simply show no arrow */ }
+    this._prevBusy = false;
+    if (this._prevSig !== sig) { const n = this._prevSig; this._prevSig = null; this._queuePrev(this._vals); if (!this._prevSig) this._prevSig = n; }
   }
 
   /* ---------- scene ---------- */
