@@ -464,7 +464,14 @@ class UrbanTechBodyCard extends HTMLElement {
 
   _updateFat() {
     const gl = this._gl; if (!gl || !gl.sfat) return;
-    const fat = this._fatPct == null ? 22 : this._fatPct, amt = clamp((fat - 6) / 34, .03, 1) * .68;
+    let fat = this._fatPct == null ? 22 : this._fatPct;
+    if (gl.female && this._ctx) {
+      // her healthy range sits higher; show the fat a man at the same point of his range would have, so a healthy body is not drawn heavy
+      const T = f => bandsFor('body_fat', { ...this._ctx, female: f }).segs.map(x => x.to), fk = [3, ...T(true).slice(0, 4), 45], mk = [3, ...T(false).slice(0, 4), 45];
+      let i = 1; while (i < fk.length - 1 && fat > fk[i]) i++;
+      fat = mk[i - 1] + (mk[i] - mk[i - 1]) * clamp((fat - fk[i - 1]) / (fk[i] - fk[i - 1]), 0, 1);
+    }
+    const amt = clamp((fat - 6) / 34, .03, 1) * .68;
     const n1 = Math.round(gl.NB * Math.pow(amt, .8)), n2 = Math.round(gl.NR * Math.pow(amt, 1.2)), F = this._shape.F, kk = this._k(F);
     const p0 = gl.pos0, nr = gl.nrm0, d = gl.d0, c = gl.cr, o = gl.dummy; let m = 0;
     const put = (i, extra, r, flat) => {
