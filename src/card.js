@@ -215,7 +215,9 @@ class UrbanTechBodyCard extends HTMLElement {
     if (ent && h.states[ent]) { st = h.states[ent]; raw = st.state; }
     else {
       const pre = c.prefix || (c.entity ? c.entity.split('.')[1] : null);
-      const s = pre && h.states['sensor.' + pre + '_' + key];
+      // bodymiscale sensors can get a numeric suffix (weight_2, body_fat_2) when an entity id was already taken
+      let s = pre && h.states['sensor.' + pre + '_' + key];
+      for (let i = 2; pre && !s && i <= 5; i++) s = h.states['sensor.' + pre + '_' + key + '_' + i];
       if (s) { st = s; raw = s.state; }
       else { const um = c.entity && h.states[c.entity]; if (um && um.attributes[key] !== undefined) raw = um.attributes[key]; }
     }
