@@ -96,7 +96,7 @@ canvas:active{cursor:grabbing}
 .card.ok .s u{background:var(--ub-ok)}.card.warn .s u{background:var(--ub-warn)}.card.bad .s u{background:var(--ub-bad)}
 .detail{margin-top:12px;border-top:1px solid var(--ub-line);padding-top:12px;flex:none;height:210px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
 .dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-.dt h3{margin:0;font-size:18px;font-weight:500;display:inline}.dt .lat{font:italic 12px ui-monospace,Menlo,Consolas,monospace;color:var(--ub-mut);margin-left:8px}
+.dt{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.dt h3{margin:0;font-size:18px;font-weight:500;display:inline}.hbtn{margin-left:auto;font:inherit;font-size:12.5px;color:var(--ub-acc);background:transparent;border:1px solid var(--ub-acc);border-radius:999px;padding:3px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;align-self:center}.hbtn:hover{background:color-mix(in srgb,var(--ub-acc) 14%,transparent)}.hbtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dt .lat{font:italic 12px ui-monospace,Menlo,Consolas,monospace;color:var(--ub-mut);margin-left:8px}
 .big{font-size:28px;margin:6px 0 0;font-variant-numeric:tabular-nums}.big i{font-style:normal;font-size:13px;color:var(--ub-mut);margin-left:5px}
 .pill{font-size:12px;padding:2px 10px;border-radius:999px;margin-left:10px;vertical-align:middle;background:rgba(127,127,127,.15)}
 .pill.ok{background:color-mix(in srgb,var(--ub-ok) 20%,transparent);color:var(--ub-ok)}.pill.warn{background:color-mix(in srgb,var(--ub-warn) 20%,transparent);color:var(--ub-warn)}.pill.bad{background:color-mix(in srgb,var(--ub-bad) 20%,transparent);color:var(--ub-bad)}
@@ -518,6 +518,12 @@ class UrbanTechBodyCard extends HTMLElement {
     this._renderDetail(key); if (this._gl) this._wake();
   }
 
+  /* open Home Assistant's own dialog (history graph, "Show more" for the full page) for the sensor behind a tile */
+  _openHistory(key) {
+    const v = this._vals[key], entityId = (v && v.ent) || (this._cfg && this._cfg.entity);
+    if (entityId) this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId } }));
+  }
+
   _renderDetail(key) {
     const d = this._el.detail, ctx = this._ctx;
     if (this._detailKey === key && this._detailSig === this._sig(key)) return;
@@ -534,10 +540,11 @@ class UrbanTechBodyCard extends HTMLElement {
     const b = bandsFor(key, ctx), s = statusOf(b, v.v), rng = b.max - b.min; let from = b.min, segs = '', ticks = '';
     b.segs.forEach((sg, i) => { segs += `<div class="seg ${sg.tone}" style="width:${(sg.to - from) / rng * 100}%">${sg.label}</div>`; if (i < b.segs.length - 1) ticks += `<span style="left:${(sg.to - b.min) / rng * 100}%">${sg.to < 100 ? +sg.to.toFixed(1) : Math.round(sg.to)}</span>`; from = sg.to; });
     const unit = m.unit || '';
-    d.innerHTML = `<div class="dg"><div><div class="dt"><h3>${m.label}</h3><span class="lat">${m.latin}</span></div><div class="big">${fmtNum(key, v.v)}<i>${unit}</i><span class="pill ${s.tone}">${s.label}</span></div>
+    d.innerHTML = `<div class="dg"><div><div class="dt"><h3>${m.label}</h3><span class="lat">${m.latin}</span><button class="hbtn" type="button" title="Open the Home Assistant history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>History</button></div><div class="big">${fmtNum(key, v.v)}<i>${unit}</i><span class="pill ${s.tone}">${s.label}</span></div>
 <div class="band">${segs}<div class="mk" style="left:${clamp((v.v - b.min) / rng * 100, 0, 100)}%"></div></div><div class="ticks">${ticks}</div>
 <div class="sec" style="margin-top:12px"><h4>Definition</h4><p>${m.def}</p>${m.formula ? `<span class="formula">${m.formula}</span>` : ''}</div></div>
 <div><div class="sec"><h4>How the scale estimates it</h4><p>${m.how}</p></div><div class="sec"><h4>Why it matters</h4><p>${m.why}</p></div><div class="sec"><h4>What you can do</h4><ul>${m.tips.map(t => `<li>${t}</li>`).join('')}</ul></div></div></div>`;
+    const hb = d.querySelector('.hbtn'); if (hb) hb.addEventListener('click', e => { e.stopPropagation(); this._openHistory(key); });
   }
   _sig(key) { return key ? JSON.stringify([this._vals[key], this._ctx]) : JSON.stringify([this._vals, this._ctx]); }
 
